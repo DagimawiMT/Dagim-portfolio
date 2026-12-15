@@ -1,53 +1,49 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Environment files (never commit real values)
+.env
+.env.*
+!.env.example
 
-# dependencies
-/node_modules
-/.pnp
+# Dependencies
+node_modules/
+.pnp
 .pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# testing
-/coverage
+# Build output
+dist/
+build/
+.next/
+out/
 
-# next.js
-/.next/
-/out/
+# Testing and tooling caches
+coverage/
+*.tsbuildinfo
 
-# production
-/build
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+htmlcov/
+staticfiles/
 
-# misc
+# Local database and uploaded media
+db.sqlite3
+backend/media/
+
+# Editors and operating systems
 .DS_Store
+Thumbs.db
 *.pem
 
-# debug
+# Logs
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# freebuff local runtime artifacts (pg data, logs, run docs, mockups)
+# Freebuff local runtime artifacts
 .freebuff/
 
-# local runtime artifacts (pg data, logs, run docs)
-.freebuff/pgdata/
-.freebuff/pglog/
-.freebuff/*.log
-.freebuff/*.log.err
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-.vercel
-.env*
+# Old Next.js site kept for reference (not part of the monorepo)
+legacy-nextjs/

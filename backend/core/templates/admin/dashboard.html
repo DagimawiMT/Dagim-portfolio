@@ -1,0 +1,118 @@
+{% extends "admin/index.html" %}
+{% load i18n admin_dashboard %}
+
+{% block content %}
+    {% dashboard_panels as panels %}
+
+    {% if panels.stats %}
+    <div class="col-12">
+        <div class="row">
+            {% for stat in panels.stats %}
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="info-box mb-3">
+                    <span class="info-box-icon text-bg-primary shadow-sm"><i class="{{ stat.icon }}" aria-hidden="true"></i></span>
+                    <div class="info-box-content">
+                        <a href="{{ stat.url }}" class="info-box-text stretched-link link-body-emphasis">{{ stat.label }}</a>
+                        <span class="info-box-number">{{ stat.count|floatformat:"g" }}</span>
+                        {% if stat.unread %}
+                        <span class="badge text-bg-warning">{{ stat.unread }} unread</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if panels.quick_links %}
+    <div class="col-12">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title">{% trans "Quick actions" %}</h3>
+            </div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                {% for link in panels.quick_links %}
+                <a href="{{ link.url }}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas {{ link.icon }} me-1" aria-hidden="true"></i>{{ link.label }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="col-12">
+        <div class="row">
+            {% if panels.recent_messages is not None %}
+            <div class="col-lg-7 col-12">
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <h3 class="card-title">{% trans "Recent messages" %}</h3>
+                        <a href="{% url 'admin:core_contactmessage_changelist' %}" class="small">{% trans "All messages" %}</a>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if panels.recent_messages %}
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{% trans "Sender" %}</th>
+                                    <th scope="col">{% trans "Subject" %}</th>
+                                    <th scope="col">{% trans "Received" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for message in panels.recent_messages %}
+                                <tr>
+                                    <td>
+                                        {% if message.url %}<a href="{{ message.url }}">{{ message.name }}</a>{% else %}{{ message.name }}{% endif %}
+                                        {% if not message.is_read %}<span class="badge text-bg-warning ms-1">{% trans "Unread" %}</span>{% endif %}
+                                    </td>
+                                    <td>{{ message.subject }}</td>
+                                    <td class="text-nowrap" title="{{ message.created_at|date:'j M Y, H:i' }}">{{ message.created_at|timesince }} {% trans "ago" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p class="text-body-secondary p-3 mb-0">{% trans "No messages yet." %}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if panels.recent_projects is not None %}
+            <div class="col-lg-5 col-12">
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <h3 class="card-title">{% trans "Recent projects" %}</h3>
+                        <a href="{% url 'admin:core_project_changelist' %}" class="small">{% trans "All projects" %}</a>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if panels.recent_projects %}
+                        <table class="table table-hover align-middle mb-0">
+                            <tbody>
+                                {% for project in panels.recent_projects %}
+                                <tr>
+                                    <td>
+                                        {% if project.url %}<a href="{{ project.url }}">{{ project.title }}</a>{% else %}{{ project.title }}{% endif %}
+                                        {% if not project.is_active %}<span class="badge text-bg-secondary ms-1">{% trans "Hidden" %}</span>{% endif %}
+                                    </td>
+                                    <td class="text-nowrap text-end" title="{{ project.updated_at|date:'j M Y, H:i' }}">{{ project.updated_at|timesince }} {% trans "ago" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% else %}
+                        <p class="text-body-secondary p-3 mb-0">{% trans "No projects yet." %}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {{ block.super }}
+{% endblock %}

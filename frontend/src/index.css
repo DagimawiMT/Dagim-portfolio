@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* The theme is a class on <html>, set by ThemeProvider. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light theme colors. */
+:root {
+  --surface: #f7f7f4;
+  --panel: #ffffff;
+  --line: #e3e2dc;
+  --ink: #16181a;
+  --muted: #5a6066;
+  /* Brand color: replaced at run time by the value saved in the CMS.
+     #2563eb is the fallback when the API cannot be reached. */
+  --brand: #2563eb;
+  --brand-fg: #ffffff;
+  --accent: var(--brand);
+  --accent-fg: var(--brand-fg);
+  color-scheme: light;
+}
+
+/* Dark theme colors. */
+.dark {
+  --surface: #0d0f11;
+  --panel: #14171a;
+  --line: #272c31;
+  --ink: #e9eceb;
+  --muted: #9aa2a8;
+  /* A lighter mix of the brand color reads well on the dark background. */
+  --accent: color-mix(in oklab, var(--brand) 55%, white);
+  --accent-fg: #0b0d0f;
+  color-scheme: dark;
+}
+
+/*
+ * Give those variables to Tailwind, so bg-surface, text-ink, border-line and
+ * the other names become normal utility classes.
+ */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Mono", "Segoe UI Mono",
+    Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Leave room for the sticky navbar when jumping to a section. */
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-medium text-ink transition hover:border-accent hover:text-accent;
+  }
+
+  .card {
+    @apply rounded-xl border border-line bg-panel;
+  }
+
+  .eyebrow {
+    @apply font-mono text-xs uppercase tracking-[0.18em] text-muted;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/70 focus:border-accent;
+  }
+}
+
+/* A short, quiet entrance for the first screen only. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.55s ease-out both;
+}

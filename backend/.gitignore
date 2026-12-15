@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environment
+.venv/
+venv/
+
+# Local environment file (never commit real values)
+.env
+
+# Local database and uploaded files
+db.sqlite3
+media/
+staticfiles/
+
+# Test and tooling caches
+.pytest_cache/
+.coverage
+htmlcov/

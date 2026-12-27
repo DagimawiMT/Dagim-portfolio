@@ -12,9 +12,10 @@ This repository is a **monorepo** with two independent applications:
 The two applications do not share code. React talks to Django only through
 REST API calls (JSON over HTTP).
 
-**Status: frontend MVP ready.** The database models, the Django Admin screens,
-the public API and the portfolio homepage are built and tested. Nothing is
-deployed yet.
+**Status: frontend MVP ready, production configuration prepared.** The database
+models, the Django Admin screens, the public API and the portfolio homepage are
+built and tested. The repository includes Vercel, Render and Neon deployment
+settings. No production service is live yet.
 
 ## Folder structure
 
@@ -197,6 +198,7 @@ before the first paint to avoid a flash of the wrong theme.
 | `frontend/` | `npm run test:watch` | Run Vitest in watch mode |
 | `backend/` | `python manage.py runserver` | Start the Django dev server |
 | `backend/` | `python manage.py migrate` | Apply database migrations |
+| `backend/` | `python manage.py collectstatic --noinput` | Copy static files to `staticfiles/` for production |
 | `backend/` | `python manage.py populate_portfolio` | Insert the first real content (safe to repeat) |
 | `backend/` | `python manage.py test` | Run the Django test runner |
 | `backend/` | `pytest` | Run the tests with pytest |
@@ -207,26 +209,107 @@ before the first paint to avoid a flash of the wrong theme.
 
 | Variable | Purpose |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Django secret key. Use a long random value. |
+| `DJANGO_SECRET_KEY` | Django secret key. Local development has a fallback. Production (`DJANGO_DEBUG=False`) must set a new random value of at least 50 characters. The development fallback and placeholders cause a startup error. |
 | `DJANGO_DEBUG` | `True` for local development, `False` in production. |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names Django accepts. |
-| `CORS_ALLOWED_ORIGINS` | Origins allowed to call the API from a browser. |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names Django accepts. Production must set it to public host names, without `*`. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API from a browser. Production must set it to the frontend origin. |
+| `CSRF_TRUSTED_ORIGINS` | Comma-separated HTTPS origins that may send form POSTs, for example the Django Admin origin. Each value must start with `http://` or `https://`. |
+| `DJANGO_SECURE_SSL_REDIRECT` | Optional. Default is `True` when `DJANGO_DEBUG=False`, and `False` in local development. Set `False` only when production does not use HTTPS. |
 | `POSTGRES_DB` | Database name. |
 | `POSTGRES_USER` | Database user. |
-| `POSTGRES_PASSWORD` | Database password. |
-| `POSTGRES_HOST` | Database host, normally `127.0.0.1`. |
+| `POSTGRES_PASSWORD` | Database password. Production must set it. |
+| `POSTGRES_HOST` | Database host, normally `127.0.0.1` locally. |
 | `POSTGRES_PORT` | Database port, normally `5432`. |
+| `PGSSLMODE` | Optional PostgreSQL SSL mode. Set `require` when the database is on Neon. |
+
+Session and CSRF cookies are HTTPS-only when `DJANGO_DEBUG=False`.
 
 ### `frontend/.env`
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_API_BASE_URL` | API root, including `/api`. Defaults to `http://127.0.0.1:8000/api`. |
+| `VITE_API_BASE_URL` | API root, including `/api`. Local development falls back to `http://127.0.0.1:8000/api` when it is missing. A production build never uses the local fallback: it stops with an error in the browser console if this variable is missing. It does not show a visible error screen yet. |
 | `VITE_GITHUB_URL` | Optional. Profile link shown in the footer and contact section. |
 | `VITE_LINKEDIN_URL` | Optional. Profile link shown in the footer and contact section. |
 | `VITE_CONTACT_EMAIL` | Optional. Adds an email link next to the contact form. |
 
 Only `.env.example` files are committed. Real `.env` files are ignored by git.
+
+## Production deployment (Vercel + Render + Neon)
+
+The repository is ready for this deployment order:
+
+1. Create the Neon PostgreSQL database. Copy the host, database name, user and
+   password.
+2. Create the Render web service from this repository.
+   - Root directory: `backend`
+   - Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput`
+   - Start command: `python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+   - Add the Render environment variables below.
+3. Create the Vercel project from this repository.
+   - Root directory: `frontend`
+   - Framework preset: Vite. Output directory: `dist`.
+   - `frontend/vercel.json` rewrites every route to `/index.html`.
+   - Add the Vercel environment variables below.
+4. Update `CORS_ALLOWED_ORIGINS` on Render with the final Vercel URL, then
+   redeploy the Render service.
+5. Open `https://<render-service>.onrender.com/api/health/` and check that
+   `status` and `database` are both `ok`. Then open
+   `https://<render-service>.onrender.com/admin/`.
+
+### Render environment variables
+
+| Variable | Example / value |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | New random value, at least 50 characters. Never reuse the local value. |
+| `DJANGO_DEBUG` | `False` |
+| `DJANGO_ALLOWED_HOSTS` | `<render-service>.onrender.com` |
+| `CORS_ALLOWED_ORIGINS` | `https://<frontend-project>.vercel.app` |
+| `CSRF_TRUSTED_ORIGINS` | `https://<render-service>.onrender.com` |
+| `DJANGO_SECURE_SSL_REDIRECT` | `True` (this is also the default when `DJANGO_DEBUG=False`) |
+| `POSTGRES_DB` | Database name from Neon |
+| `POSTGRES_USER` | Database user from Neon |
+| `POSTGRES_PASSWORD` | Database password from Neon |
+| `POSTGRES_HOST` | Neon host |
+| `POSTGRES_PORT` | `5432` |
+| `PGSSLMODE` | `require` |
+| `PYTHON_VERSION` | `3.14.10` |
+
+### Vercel environment variables
+
+| Variable | Example / value |
+| --- | --- |
+| `VITE_API_BASE_URL` | `https://<render-service>.onrender.com/api` |
+| `VITE_GITHUB_URL` | Optional. Profile link. |
+| `VITE_LINKEDIN_URL` | Optional. Profile link. |
+| `VITE_CONTACT_EMAIL` | Optional. Contact email address. |
+
+`VITE_API_BASE_URL` is required on Vercel. The production build does not use
+the local `http://127.0.0.1:8000/api` fallback. If the variable is missing, the
+site stops with an error in the browser console and shows a blank page. It does
+not show a visible error screen yet.
+
+### Neon database variables
+
+Use the Neon connection details in the Render variables above:
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`,
+`POSTGRES_PORT` and `PGSSLMODE=require`. The project reads separate variables,
+not one `DATABASE_URL` value. Use Neon's direct connection host, not the pooled host, for the Render Django
+service and for migrations.
+
+### Production media warning
+
+> **Do not upload project images in the Django Admin on Render until permanent
+external media storage is configured.** Render Free has an ephemeral disk and
+Django does not serve media files when `DEBUG=False`. Uploaded images disappear
+on restart or redeploy and their URLs do not load.
+
+### Axios timeout and Render cold starts
+
+Render Free stops an idle service. The first request after a stop can take
+more than 15 seconds. `frontend/src/api/client.ts` uses a 60-second timeout for
+this reason. It has no automatic retry logic. If a request fails after a cold
+start, the user can try again with the retry button.
 
 ## Testing
 
@@ -247,6 +330,8 @@ Only `.env.example` files are committed. Real `.env` files are ignored by git.
   Django Admin. No portfolio text belongs in React components.
 - **Media.** Uploads go to `backend/media/` during development and are served
   by Django only when `DEBUG=True`. Production storage is a later decision;
-  no paid service is used.
+  no paid service is used. Render Free has an ephemeral disk, so uploaded
+  images are lost on restart or redeploy. **Do not upload admin images in
+  production until permanent external media storage is configured.**
 - **Versions.** Versions are pinned in `requirements.txt` and
   `package-lock.json` so installs are repeatable.

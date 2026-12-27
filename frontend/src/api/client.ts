@@ -10,12 +10,26 @@ import axios from 'axios'
 
 const fallbackBaseUrl = 'http://127.0.0.1:8000/api'
 
+function resolveBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim()
+  if (configured) return configured.replace(/\/+$/, '')
+  if (import.meta.env.PROD) {
+    // A production build must not silently call the local development server.
+    throw new Error(
+      'VITE_API_BASE_URL is missing. Set it to the production API root, for example https://your-service.onrender.com/api.',
+    )
+  }
+  return fallbackBaseUrl
+}
+
 export const api = axios.create({
-  baseURL: (import.meta.env.VITE_API_BASE_URL || fallbackBaseUrl).replace(/\/+$/, ''),
+  baseURL: resolveBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  // Render Free stops idle services. The first request can wait for a cold
+  // start, which often takes more than 15 seconds, so allow 60 seconds.
+  timeout: 60_000,
 })
 
 export interface HealthResponse {
